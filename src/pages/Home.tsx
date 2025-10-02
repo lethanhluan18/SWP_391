@@ -1,9 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Battery, Car, TrendingUp, Shield, Zap } from "lucide-react";
+import { Search, Shield, Zap, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { FeaturedListings } from "@/components/home/FeaturedListings";
 import { CategoryCards } from "@/components/home/CategoryCards";
+import { Testimonials } from "@/components/home/Testimonials";
+import { Statistics } from "@/components/home/Statistics";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { TrustedBrands } from "@/components/home/TrustedBrands";
 
 const Home = () => {
   return (
@@ -78,8 +82,20 @@ const Home = () => {
       {/* Categories */}
       <CategoryCards />
 
+      {/* Statistics */}
+      <Statistics />
+
+      {/* How It Works */}
+      <HowItWorks />
+
       {/* Featured Listings */}
       <FeaturedListings />
+
+      {/* Trusted Brands */}
+      <TrustedBrands />
+
+      {/* Testimonials */}
+      <Testimonials />
 
       {/* CTA Section */}
       <section className="bg-gradient-to-r from-primary to-secondary py-16">

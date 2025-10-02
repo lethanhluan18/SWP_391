@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -10,9 +11,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Slider } from "@/components/ui/slider";
-import { Battery, MapPin, Calendar, Search, SlidersHorizontal } from "lucide-react";
+import { Battery, MapPin, Calendar, Search, SlidersHorizontal, Heart, GitCompare } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const mockListings = [
   {
@@ -43,9 +53,26 @@ const mockListings = [
 ];
 
 const Browse = () => {
+  const { toast } = useToast();
   const [priceRange, setPriceRange] = useState([0, 2000000000]);
   const [batteryRange, setBatteryRange] = useState([0, 100]);
   const [showFilters, setShowFilters] = useState(true);
+  const [compareList, setCompareList] = useState<number[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const toggleCompare = (id: number) => {
+    if (compareList.includes(id)) {
+      setCompareList(compareList.filter(item => item !== id));
+    } else if (compareList.length < 3) {
+      setCompareList([...compareList, id]);
+      toast({ title: "Đã thêm vào so sánh" });
+    } else {
+      toast({ 
+        title: "Chỉ có thể so sánh tối đa 3 xe",
+        variant: "destructive" 
+      });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -195,45 +222,130 @@ const Browse = () => {
               </Select>
             </div>
 
+            {compareList.length > 0 && (
+              <div className="mb-4 flex items-center justify-between rounded-lg bg-primary/10 p-4">
+                <p className="text-sm font-medium">
+                  Đã chọn {compareList.length}/3 xe để so sánh
+                </p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setCompareList([])}>
+                    Xóa tất cả
+                  </Button>
+                  <Button size="sm">
+                    <GitCompare className="mr-2 h-4 w-4" />
+                    So sánh
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {mockListings.map((listing) => (
-                <Link key={listing.id} to={`/listing/${listing.id}`}>
-                  <Card className="group overflow-hidden transition-all hover:shadow-lg">
-                    <div className="relative overflow-hidden">
+                <Card key={listing.id} className="group overflow-hidden transition-all hover:shadow-lg">
+                  <div className="relative overflow-hidden">
+                    <Link to={`/listing/${listing.id}`}>
                       <img
                         src={listing.image}
                         alt={listing.title}
                         className="h-48 w-full object-cover transition-transform duration-300 group-hover:scale-110"
                       />
-                      <Badge className="absolute right-2 top-2 bg-secondary">
-                        {listing.condition}
-                      </Badge>
+                    </Link>
+                    <Badge className="absolute right-2 top-2 bg-secondary">
+                      {listing.condition}
+                    </Badge>
+                    <div className="absolute left-2 top-2 flex gap-1">
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        className="h-8 w-8"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          toast({ title: "Đã thêm vào yêu thích" });
+                        }}
+                      >
+                        <Heart className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <CardContent className="p-4">
-                      <h3 className="mb-2 font-semibold line-clamp-1">
-                        {listing.title}
-                      </h3>
-                      <p className="mb-3 text-2xl font-bold text-primary">
-                        {listing.price} ₫
-                      </p>
-                      <div className="space-y-2 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <Battery className="h-4 w-4" />
-                          <span>Pin: {listing.battery}%</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4" />
-                          <span>{listing.km} km</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4" />
-                          <span>{listing.year}</span>
-                        </div>
+                  </div>
+                  <CardContent className="p-4">
+                    <div className="mb-2 flex items-start justify-between gap-2">
+                      <Link to={`/listing/${listing.id}`} className="flex-1">
+                        <h3 className="font-semibold line-clamp-1 hover:text-primary">
+                          {listing.title}
+                        </h3>
+                      </Link>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={compareList.includes(listing.id)}
+                          onCheckedChange={() => toggleCompare(listing.id)}
+                        />
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                    </div>
+                    <p className="mb-3 text-2xl font-bold text-primary">
+                      {listing.price} ₫
+                    </p>
+                    <div className="space-y-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <Battery className="h-4 w-4" />
+                        <span>Pin: {listing.battery}%</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4" />
+                        <span>{listing.km} km</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
+                        <span>{listing.year}</span>
+                      </div>
+                    </div>
+                    <Link to={`/listing/${listing.id}`}>
+                      <Button className="w-full mt-3" size="sm" variant="outline">
+                        Xem chi tiết
+                      </Button>
+                    </Link>
+                  </CardContent>
+                </Card>
               ))}
+            </div>
+
+            {/* Pagination */}
+            <div className="mt-8">
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      href="#" 
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (currentPage > 1) setCurrentPage(currentPage - 1);
+                      }}
+                    />
+                  </PaginationItem>
+                  {[1, 2, 3, 4, 5].map((page) => (
+                    <PaginationItem key={page}>
+                      <PaginationLink
+                        href="#"
+                        isActive={currentPage === page}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setCurrentPage(page);
+                        }}
+                      >
+                        {page}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (currentPage < 5) setCurrentPage(currentPage + 1);
+                      }}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
             </div>
           </div>
         </div>

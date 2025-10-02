@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Zap, Menu, User, Heart, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Zap, Menu, User, Heart, Plus, Bell, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 
 export const Navbar = () => {
   return (
@@ -17,6 +19,17 @@ export const Navbar = () => {
           <Zap className="h-6 w-6 text-primary" />
           <span>EV Market</span>
         </Link>
+
+        {/* Desktop Search */}
+        <div className="hidden flex-1 max-w-md mx-8 lg:flex">
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Tìm xe điện, pin..."
+              className="pl-9"
+            />
+          </div>
+        </div>
 
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-6 md:flex">
@@ -32,10 +45,42 @@ export const Navbar = () => {
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden items-center gap-3 md:flex">
-          <Button variant="ghost" size="icon">
-            <Heart className="h-5 w-5" />
+        <div className="hidden items-center gap-2 md:flex">
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/profile">
+              <Heart className="h-5 w-5" />
+            </Link>
           </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative">
+                <Bell className="h-5 w-5" />
+                <Badge className="absolute -right-1 -top-1 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center">
+                  3
+                </Badge>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+              <div className="p-2">
+                <p className="font-semibold mb-2">Thông báo</p>
+                <div className="space-y-2">
+                  <div className="rounded-lg bg-muted p-3 text-sm">
+                    <p className="font-medium">Có người quan tâm xe của bạn</p>
+                    <p className="text-xs text-muted-foreground">5 phút trước</p>
+                  </div>
+                  <div className="rounded-lg p-3 text-sm">
+                    <p className="font-medium">Tin đăng của bạn đã được duyệt</p>
+                    <p className="text-xs text-muted-foreground">2 giờ trước</p>
+                  </div>
+                  <div className="rounded-lg p-3 text-sm">
+                    <p className="font-medium">Có xe mới phù hợp với bạn</p>
+                    <p className="text-xs text-muted-foreground">1 ngày trước</p>
+                  </div>
+                </div>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
