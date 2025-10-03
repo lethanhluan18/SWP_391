@@ -105,7 +105,7 @@ export const Footer = () => {
         </div>
 
         <div className="mt-8 border-t pt-8 text-center text-sm text-muted-foreground">
-          <p>© 2024 EV Market. Tất cả quyền được bảo lưu.</p>
+          <p>© 2025 EV Market. Tất cả quyền được bảo lưu.</p>
         </div>
       </div>
     </footer>
