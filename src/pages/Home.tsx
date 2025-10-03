@@ -8,6 +8,7 @@ import { Testimonials } from "@/components/home/Testimonials";
 import { Statistics } from "@/components/home/Statistics";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { TrustedBrands } from "@/components/home/TrustedBrands";
+import { ChatWidget } from "@/components/home/ChatWidget";
 
 const Home = () => {
   return (
@@ -96,6 +97,8 @@ const Home = () => {
 
       {/* Testimonials */}
       <Testimonials />
+
+      <ChatWidget />
 
       {/* CTA Section */}
       <section className="bg-gradient-to-r from-primary to-secondary py-16">

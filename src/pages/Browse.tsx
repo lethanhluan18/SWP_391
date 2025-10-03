@@ -20,19 +20,24 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Slider } from "@/components/ui/slider";
-import { Battery, MapPin, Calendar, Search, SlidersHorizontal, Heart, GitCompare } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Battery, MapPin, Calendar, Search, SlidersHorizontal, Heart, GitCompare, Eye, Bookmark, Grid3x3, List, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { QuickViewDialog } from "@/components/home/QuickViewDialog";
+import { SavedSearchDialog } from "@/components/home/SavedSearchDialog";
+import { toast as sonnerToast } from "sonner";
 
 const mockListings = [
   {
     id: 1,
     title: "VinFast VF8 Plus 2023",
-    price: "850,000,000",
+    price: "850 triệu",
     image: "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?w=800&auto=format&fit=crop",
     battery: 87,
-    km: "12,000",
-    year: 2023,
+    mileage: "12,000 km",
+    batteryHealth: "87%",
+    year: "2023",
     location: "Hà Nội",
     condition: "Như mới",
     brand: "VinFast",
@@ -40,16 +45,29 @@ const mockListings = [
   {
     id: 2,
     title: "Tesla Model 3 Long Range",
-    price: "1,200,000,000",
+    price: "1,2 tỷ",
     image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=800&auto=format&fit=crop",
     battery: 92,
-    km: "8,500",
-    year: 2022,
+    mileage: "8,500 km",
+    batteryHealth: "92%",
+    year: "2022",
     location: "TP.HCM",
     condition: "Xuất sắc",
     brand: "Tesla",
   },
-  // Add more mock data...
+  {
+    id: 3,
+    title: "BYD Atto 3 2024",
+    price: "700 triệu",
+    image: "https://images.unsplash.com/photo-1617469767053-d3b523a0b982?w=800&auto=format&fit=crop",
+    battery: 95,
+    mileage: "3,000 km",
+    batteryHealth: "95%",
+    year: "2024",
+    location: "Đà Nẵng",
+    condition: "Mới",
+    brand: "BYD",
+  },
 ];
 
 const Browse = () => {
@@ -59,26 +77,62 @@ const Browse = () => {
   const [showFilters, setShowFilters] = useState(true);
   const [compareList, setCompareList] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [quickViewListing, setQuickViewListing] = useState<any>(null);
+  const [showSaveSearch, setShowSaveSearch] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [sortBy, setSortBy] = useState("newest");
 
   const toggleCompare = (id: number) => {
     if (compareList.includes(id)) {
       setCompareList(compareList.filter(item => item !== id));
     } else if (compareList.length < 3) {
       setCompareList([...compareList, id]);
-      toast({ title: "Đã thêm vào so sánh" });
+      sonnerToast.success("Đã thêm vào so sánh");
     } else {
-      toast({ 
-        title: "Chỉ có thể so sánh tối đa 3 xe",
-        variant: "destructive" 
-      });
+      sonnerToast.error("Chỉ có thể so sánh tối đa 3 xe");
     }
+  };
+
+  const handleQuickView = (listing: any) => {
+    setQuickViewListing(listing);
+    
+    // Track recently viewed
+    const recentlyViewed = JSON.parse(localStorage.getItem("recentlyViewed") || "[]");
+    const updated = [listing, ...recentlyViewed.filter((l: any) => l.id !== listing.id)].slice(0, 10);
+    localStorage.setItem("recentlyViewed", JSON.stringify(updated));
   };
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Quick View Dialog */}
+      {quickViewListing && (
+        <QuickViewDialog
+          open={!!quickViewListing}
+          onOpenChange={(open) => !open && setQuickViewListing(null)}
+          listing={quickViewListing}
+        />
+      )}
+      
+      {/* Save Search Dialog */}
+      <SavedSearchDialog
+        open={showSaveSearch}
+        onOpenChange={setShowSaveSearch}
+        searchParams={{ priceRange, sortBy }}
+      />
+
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="mb-4 text-3xl font-bold">Tìm Kiếm & Mua Xe Điện, Pin</h1>
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="mb-2 text-3xl font-bold">Tìm Kiếm & Mua Xe Điện, Pin</h1>
+            <p className="text-muted-foreground">Khám phá hàng nghìn xe điện chất lượng</p>
+          </div>
+          <Button variant="outline" onClick={() => setShowSaveSearch(true)}>
+            <Bookmark className="mr-2 h-4 w-4" />
+            Lưu tìm kiếm
+          </Button>
+        </div>
+        
+        <div className="mb-6">
           
           {/* Search Bar */}
           <div className="flex gap-2">
@@ -205,11 +259,23 @@ const Browse = () => {
 
           {/* Listings Grid */}
           <div className={showFilters ? "lg:col-span-3" : "lg:col-span-4"}>
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-muted-foreground">
-                Tìm thấy <span className="font-semibold text-foreground">1,234</span> kết quả
-              </p>
-              <Select defaultValue="newest">
+            <div className="mb-6 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <p className="text-muted-foreground">
+                  <span className="font-semibold text-foreground">1,234</span> kết quả
+                </p>
+                <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)}>
+                  <TabsList>
+                    <TabsTrigger value="grid">
+                      <Grid3x3 className="h-4 w-4" />
+                    </TabsTrigger>
+                    <TabsTrigger value="list">
+                      <List className="h-4 w-4" />
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
+              <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-48">
                   <SelectValue />
                 </SelectTrigger>
@@ -218,6 +284,7 @@ const Browse = () => {
                   <SelectItem value="price-low">Giá thấp đến cao</SelectItem>
                   <SelectItem value="price-high">Giá cao đến thấp</SelectItem>
                   <SelectItem value="battery">Dung lượng pin</SelectItem>
+                  <SelectItem value="popular">Phổ biến nhất</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -239,70 +306,89 @@ const Browse = () => {
               </div>
             )}
 
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={viewMode === "grid" ? "grid gap-6 sm:grid-cols-2 xl:grid-cols-3" : "space-y-4"}>
               {mockListings.map((listing) => (
-                <Card key={listing.id} className="group overflow-hidden transition-all hover:shadow-lg">
-                  <div className="relative overflow-hidden">
+                <Card key={listing.id} className={`group overflow-hidden transition-all hover:shadow-lg ${viewMode === "list" ? "flex flex-row" : ""}`}>
+                  <div className={`relative overflow-hidden ${viewMode === "list" ? "w-64 shrink-0" : ""}`}>
                     <Link to={`/listing/${listing.id}`}>
                       <img
                         src={listing.image}
                         alt={listing.title}
-                        className="h-48 w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                        className={`object-cover transition-transform duration-300 group-hover:scale-110 ${viewMode === "list" ? "h-full w-full" : "h-48 w-full"}`}
                       />
                     </Link>
                     <Badge className="absolute right-2 top-2 bg-secondary">
                       {listing.condition}
                     </Badge>
-                    <div className="absolute left-2 top-2 flex gap-1">
+                    {listing.id === 1 && (
+                      <Badge className="absolute left-2 top-2 bg-destructive">
+                        <TrendingUp className="mr-1 h-3 w-3" />
+                        HOT
+                      </Badge>
+                    )}
+                    <div className="absolute bottom-2 left-2 flex gap-1">
                       <Button
                         size="icon"
                         variant="secondary"
                         className="h-8 w-8"
                         onClick={(e) => {
                           e.preventDefault();
-                          toast({ title: "Đã thêm vào yêu thích" });
+                          sonnerToast.success("Đã thêm vào yêu thích");
                         }}
                       >
                         <Heart className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                  <CardContent className="p-4">
+                  <CardContent className={`p-4 ${viewMode === "list" ? "flex-1" : ""}`}>
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <Link to={`/listing/${listing.id}`} className="flex-1">
                         <h3 className="font-semibold line-clamp-1 hover:text-primary">
                           {listing.title}
                         </h3>
                       </Link>
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          checked={compareList.includes(listing.id)}
-                          onCheckedChange={() => toggleCompare(listing.id)}
-                        />
-                      </div>
+                      <Checkbox
+                        checked={compareList.includes(listing.id)}
+                        onCheckedChange={() => toggleCompare(listing.id)}
+                      />
                     </div>
                     <p className="mb-3 text-2xl font-bold text-primary">
-                      {listing.price} ₫
+                      {listing.price}
                     </p>
-                    <div className="space-y-2 text-sm text-muted-foreground">
+                    <div className={`space-y-2 text-sm text-muted-foreground mb-3 ${viewMode === "list" ? "grid grid-cols-2 gap-2" : ""}`}>
                       <div className="flex items-center gap-2">
                         <Battery className="h-4 w-4" />
                         <span>Pin: {listing.battery}%</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4" />
-                        <span>{listing.km} km</span>
+                        <span>{listing.mileage}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
                         <span>{listing.year}</span>
                       </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4" />
+                        <span>{listing.location}</span>
+                      </div>
                     </div>
-                    <Link to={`/listing/${listing.id}`}>
-                      <Button className="w-full mt-3" size="sm" variant="outline">
-                        Xem chi tiết
+                    <div className={`flex gap-2 ${viewMode === "list" ? "flex-row" : "flex-col"}`}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => handleQuickView(listing)}
+                      >
+                        <Eye className="mr-2 h-4 w-4" />
+                        Xem nhanh
                       </Button>
-                    </Link>
+                      <Link to={`/listing/${listing.id}`} className="flex-1">
+                        <Button className="w-full" size="sm">
+                          Chi tiết
+                        </Button>
+                      </Link>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
