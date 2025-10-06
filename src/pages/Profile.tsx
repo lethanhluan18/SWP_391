@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const mockUserListings = [
+const mockVehicleListings = [
   {
     id: 1,
     title: "VinFast VF8 Plus 2023",
@@ -28,25 +28,75 @@ const mockUserListings = [
   },
   {
     id: 2,
+    title: "Tesla Model Y 2023",
+    price: "1,500,000,000",
+    image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=400&auto=format&fit=crop",
+    status: "active",
+    views: 189,
+  },
+];
+
+const mockBatteryListings = [
+  {
+    id: 3,
     title: "Pin Lithium 60kWh",
     price: "120,000,000",
     image: "https://images.unsplash.com/photo-1609557927087-f9cf8e88de18?w=400&auto=format&fit=crop",
     status: "pending",
     views: 45,
   },
+  {
+    id: 4,
+    title: "Ắc quy 48V 100Ah",
+    price: "85,000,000",
+    image: "https://images.unsplash.com/photo-1609557927087-f9cf8e88de18?w=400&auto=format&fit=crop",
+    status: "active",
+    views: 67,
+  },
 ];
 
 const mockFavorites = [
   {
-    id: 3,
+    id: 5,
     title: "Tesla Model 3 Long Range",
     price: "1,200,000,000",
     image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=400&auto=format&fit=crop",
   },
 ];
 
+const mockTransactions = [
+  {
+    id: 1,
+    date: "15/03/2024",
+    title: "VinFast VF5 Plus",
+    type: "sell",
+    amount: "450,000,000",
+    status: "completed",
+    buyer: "Trần Văn B",
+  },
+  {
+    id: 2,
+    date: "28/02/2024",
+    title: "Pin Lithium 40kWh",
+    type: "buy",
+    amount: "95,000,000",
+    status: "completed",
+    seller: "Lê Thị C",
+  },
+  {
+    id: 3,
+    date: "10/02/2024",
+    title: "Ắc quy 36V 80Ah",
+    type: "sell",
+    amount: "65,000,000",
+    status: "pending",
+    buyer: "Nguyễn Văn D",
+  },
+];
+
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("listings");
+  const [listingType, setListingType] = useState("vehicles");
 
   return (
     <div className="min-h-screen bg-background py-8">
@@ -161,39 +211,84 @@ const Profile = () => {
           </TabsList>
 
           <TabsContent value="listings">
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {mockUserListings.map((listing) => (
-                <Card key={listing.id} className="overflow-hidden">
-                  <img
-                    src={listing.image}
-                    alt={listing.title}
-                    className="h-48 w-full object-cover"
-                  />
-                  <CardContent className="p-4">
-                    <div className="mb-2 flex items-start justify-between">
-                      <h3 className="font-semibold line-clamp-1">{listing.title}</h3>
-                      <Badge variant={listing.status === "active" ? "default" : "secondary"}>
-                        {listing.status === "active" ? "Đang bán" : "Chờ duyệt"}
-                      </Badge>
-                    </div>
-                    <p className="mb-2 text-xl font-bold text-primary">
-                      {listing.price} ₫
-                    </p>
-                    <p className="mb-4 text-sm text-muted-foreground">
-                      {listing.views} lượt xem
-                    </p>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" className="flex-1">
-                        Chỉnh sửa
-                      </Button>
-                      <Button variant="outline" size="sm" className="flex-1">
-                        Xóa
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <Tabs value={listingType} onValueChange={setListingType}>
+              <TabsList className="mb-6">
+                <TabsTrigger value="vehicles">Xe Điện</TabsTrigger>
+                <TabsTrigger value="batteries">Pin & Ắc Quy</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="vehicles">
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {mockVehicleListings.map((listing) => (
+                    <Card key={listing.id} className="overflow-hidden">
+                      <img
+                        src={listing.image}
+                        alt={listing.title}
+                        className="h-48 w-full object-cover"
+                      />
+                      <CardContent className="p-4">
+                        <div className="mb-2 flex items-start justify-between">
+                          <h3 className="font-semibold line-clamp-1">{listing.title}</h3>
+                          <Badge variant={listing.status === "active" ? "default" : "secondary"}>
+                            {listing.status === "active" ? "Đang bán" : "Chờ duyệt"}
+                          </Badge>
+                        </div>
+                        <p className="mb-2 text-xl font-bold text-primary">
+                          {listing.price} ₫
+                        </p>
+                        <p className="mb-4 text-sm text-muted-foreground">
+                          {listing.views} lượt xem
+                        </p>
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" className="flex-1">
+                            Chỉnh sửa
+                          </Button>
+                          <Button variant="outline" size="sm" className="flex-1">
+                            Xóa
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="batteries">
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {mockBatteryListings.map((listing) => (
+                    <Card key={listing.id} className="overflow-hidden">
+                      <img
+                        src={listing.image}
+                        alt={listing.title}
+                        className="h-48 w-full object-cover"
+                      />
+                      <CardContent className="p-4">
+                        <div className="mb-2 flex items-start justify-between">
+                          <h3 className="font-semibold line-clamp-1">{listing.title}</h3>
+                          <Badge variant={listing.status === "active" ? "default" : "secondary"}>
+                            {listing.status === "active" ? "Đang bán" : "Chờ duyệt"}
+                          </Badge>
+                        </div>
+                        <p className="mb-2 text-xl font-bold text-primary">
+                          {listing.price} ₫
+                        </p>
+                        <p className="mb-4 text-sm text-muted-foreground">
+                          {listing.views} lượt xem
+                        </p>
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" className="flex-1">
+                            Chỉnh sửa
+                          </Button>
+                          <Button variant="outline" size="sm" className="flex-1">
+                            Xóa
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           <TabsContent value="favorites">
@@ -226,9 +321,37 @@ const Profile = () => {
                 <CardTitle>Lịch sử giao dịch</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-center text-muted-foreground py-8">
-                  Chưa có giao dịch nào
-                </p>
+                <div className="space-y-4">
+                  {mockTransactions.map((transaction) => (
+                    <div 
+                      key={transaction.id}
+                      className="flex items-center justify-between border-b pb-4 last:border-0"
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Badge variant={transaction.type === "sell" ? "default" : "secondary"}>
+                            {transaction.type === "sell" ? "Bán" : "Mua"}
+                          </Badge>
+                          <Badge variant={transaction.status === "completed" ? "default" : "secondary"}>
+                            {transaction.status === "completed" ? "Hoàn thành" : "Đang xử lý"}
+                          </Badge>
+                        </div>
+                        <h4 className="font-semibold">{transaction.title}</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {transaction.type === "sell" 
+                            ? `Người mua: ${transaction.buyer}` 
+                            : `Người bán: ${transaction.seller}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">{transaction.date}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xl font-bold text-primary">
+                          {transaction.amount} ₫
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
