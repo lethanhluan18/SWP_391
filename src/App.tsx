@@ -15,6 +15,7 @@ import CreateVehicleListing from "./pages/CreateVehicleListing";
 import CreateBatteryListing from "./pages/CreateBatteryListing";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
+import Transactions from "./pages/Transactions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ const App = () => (
                 <Route path="/create-listing-old" element={<CreateListing />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/transactions" element={<Transactions />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </main>

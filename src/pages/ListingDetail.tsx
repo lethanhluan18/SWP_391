@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import StripeCheckout from "@/components/payment/StripeCheckout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -26,6 +27,7 @@ import {
   MessageSquare,
   Eye,
   Clock,
+  CreditCard,
 } from "lucide-react";
 
 const ListingDetail = () => {
@@ -35,6 +37,7 @@ const ListingDetail = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
   const listing = {
     title: "VinFast VF8 Plus 2023",
@@ -448,6 +451,15 @@ const ListingDetail = () => {
                       </div>
                     </DialogContent>
                   </Dialog>
+                  <Button 
+                    className="w-full" 
+                    size="lg" 
+                    variant="default"
+                    onClick={() => setPaymentDialogOpen(true)}
+                  >
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Thanh toán ngay
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -540,6 +552,22 @@ const ListingDetail = () => {
           </div>
         </section>
       </div>
+
+      {/* Stripe Checkout Modal */}
+      <StripeCheckout
+        open={paymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+        amount={listing.price}
+        itemTitle={listing.title}
+        itemImage={listing.images[0]}
+        sellerName={listing.seller.name}
+        onSuccess={() => {
+          toast({
+            title: "Thanh toán thành công!",
+            description: "Giao dịch của bạn đã được xử lý thành công.",
+          });
+        }}
+      />
     </div>
   );
 };

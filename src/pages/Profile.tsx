@@ -318,7 +318,12 @@ const Profile = () => {
           <TabsContent value="transactions">
             <Card>
               <CardHeader>
-                <CardTitle>Lịch sử giao dịch</CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Lịch sử giao dịch</CardTitle>
+                  <Link to="/transactions">
+                    <Button variant="outline" size="sm">Xem tất cả</Button>
+                  </Link>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">

@@ -108,6 +108,9 @@ export const Navbar = () => {
                 <Link to="/profile">Tin đăng của tôi</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
+                <Link to="/transactions">Giao dịch</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link to="/profile">Yêu thích</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -148,6 +151,9 @@ export const Navbar = () => {
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/profile">Tài khoản</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/transactions">Giao dịch</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/profile">Yêu thích</Link>
