@@ -10,6 +10,9 @@ import Home from "./pages/Home";
 import Browse from "./pages/Browse";
 import ListingDetail from "./pages/ListingDetail";
 import CreateListing from "./pages/CreateListing";
+import CreateListingChoice from "./pages/CreateListingChoice";
+import CreateVehicleListing from "./pages/CreateVehicleListing";
+import CreateBatteryListing from "./pages/CreateBatteryListing";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
@@ -30,7 +33,10 @@ const App = () => (
                 <Route path="/" element={<Home />} />
                 <Route path="/browse" element={<Browse />} />
                 <Route path="/listing/:id" element={<ListingDetail />} />
-                <Route path="/create-listing" element={<CreateListing />} />
+                <Route path="/create-listing" element={<CreateListingChoice />} />
+                <Route path="/create-vehicle-listing" element={<CreateVehicleListing />} />
+                <Route path="/create-battery-listing" element={<CreateBatteryListing />} />
+                <Route path="/create-listing-old" element={<CreateListing />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="*" element={<NotFound />} />
