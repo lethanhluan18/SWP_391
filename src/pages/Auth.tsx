@@ -12,7 +12,26 @@ import { Zap, AlertCircle } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+// 🔥 Firebase import
+import { initializeApp } from "firebase/app";
+import { getAuth, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+// === Cấu hình Firebase ===
+const firebaseConfig = {
+  apiKey: "AIzaSyDV_n5AKY6wh-It3E7MhqkCF3WKydKVDjU",
+  authDomain: "secondhandevandbatterytrading.firebaseapp.com",
+  projectId: "secondhandevandbatterytrading",
+  storageBucket: "secondhandevandbatterytrading.firebasestorage.app",
+  messagingSenderId: "87318652983",
+  appId: "1:87318652983:web:3ed58ede1b7246ef83b7b2",
+  measurementId: "G-Z3TJBFLH07",
+};
+
+// === Khởi tạo Firebase ===
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
 // Validation schemas
 const loginSchema = z.object({
   email: z.string().email("Email không hợp lệ").trim(),
@@ -20,9 +39,9 @@ const loginSchema = z.object({
 });
 
 const registerSchema = z.object({
-  name: z.string().trim().min(2, "Tên phải có ít nhất 2 ký tự").max(100, "Tên quá dài"),
+  // name: z.string().trim().min(2, "Tên phải có ít nhất 2 ký tự").max(100, "Tên quá dài"),
   email: z.string().email("Email không hợp lệ").trim(),
-  phone: z.string().regex(/^[0-9]{10}$/, "Số điện thoại phải có 10 chữ số"),
+  // phone: z.string().regex(/^[0-9]{10}$/, "Số điện thoại phải có 10 chữ số"),
   password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -34,10 +53,10 @@ type LoginFormData = z.infer<typeof loginSchema>;
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 // Mock database
-const MOCK_USERS = [
-  { email: "test@example.com", password: "123456", name: "Nguyễn Văn A", phone: "0912345678" },
-  { email: "demo@ev.com", password: "demo123", name: "Demo User", phone: "0987654321" },
-];
+// const MOCK_USERS = [
+//   { email: "test@example.com", password: "123456", name: "Nguyễn Văn A", phone: "0912345678" },
+//   { email: "demo@ev.com", password: "demo123", name: "Demo User", phone: "0987654321" },
+// ];
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -71,133 +90,183 @@ const Auth = () => {
   });
 
   const handleLogin = async (data: LoginFormData) => {
-    setIsLoading(true);
-    setLoginError("");
-    
-    // Simulate network delay
-    setTimeout(() => {
-      // Check if user exists
-      const user = MOCK_USERS.find(u => u.email === data.email);
-      
-      if (!user) {
-        setLoginError("Email không tồn tại trong hệ thống");
-        setIsLoading(false);
-        toast({
-          title: "Đăng nhập thất bại",
-          description: "Email không tồn tại",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      if (user.password !== data.password) {
-        setLoginError("Mật khẩu không chính xác");
-        setIsLoading(false);
-        toast({
-          title: "Đăng nhập thất bại",
-          description: "Mật khẩu không đúng",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      // Successful login
-      const userData = {
-        email: user.email,
-        name: user.name,
-        phone: user.phone,
-        loggedIn: true,
-        loginTime: new Date().toISOString(),
-      };
-      
-      localStorage.setItem('user', JSON.stringify(userData));
-      setIsLoading(false);
-      
-      toast({
-        title: "Đăng nhập thành công!",
-        description: `Chào mừng ${user.name}`,
-      });
-      
-      // Immediate redirect
-      navigate('/', { replace: true });
-    }, 1200);
-  };
+  setIsLoading(true);
+  setLoginError("");
 
-  const handleRegister = async (data: RegisterFormData) => {
-    setIsLoading(true);
-    setRegisterError("");
-    
-    // Simulate network delay
-    setTimeout(() => {
-      // Check if email already exists
-      const existingUser = MOCK_USERS.find(u => u.email === data.email);
-      
-      if (existingUser) {
-        setRegisterError("Email này đã được đăng ký");
-        setIsLoading(false);
-        toast({
-          title: "Đăng ký thất bại",
-          description: "Email đã tồn tại trong hệ thống",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      // Successful registration
-      const newUser = {
-        email: data.email,
-        name: data.name,
-        phone: data.phone,
-        password: data.password,
-      };
-      
-      MOCK_USERS.push(newUser);
-      
-      const userData = {
-        email: newUser.email,
-        name: newUser.name,
-        phone: newUser.phone,
-        loggedIn: true,
-        registeredAt: new Date().toISOString(),
-      };
-      
-      localStorage.setItem('user', JSON.stringify(userData));
-      setIsLoading(false);
-      
-      toast({
-        title: "Đăng ký thành công!",
-        description: "Tài khoản của bạn đã được tạo",
-      });
-      
-      // Immediate redirect
-      navigate('/', { replace: true });
-    }, 1200);
-  };
+  try {
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      data.email,
+      data.password
+    );
+
+    const user = userCredential.user;
+    const token = await user.getIdToken();
+
+    console.log("Đăng nhập Firebase thành công!");
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/firebase`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain",
+      },
+      body: token,
+    });
+
+    if (!response.ok) {
+      throw new Error("Backend từ chối token hoặc lỗi xác thực");
+    }
+
+    const authResponse = await response.json();
+
+    localStorage.setItem("user", JSON.stringify({
+      email: user.email,
+      name: user.displayName|| authResponse.name || "Người dùng mới",
+      photoURL: user.photoURL,
+      backendToken: authResponse.access_token,
+      loggedIn: true,
+      loginMethod: "email",
+      loginTime: new Date().toISOString(),
+      role: authResponse.role,
+      refreshToken: authResponse.refresh_token
+    }));
+
+    toast({
+      title: "Đăng nhập thành công!",
+      description: `Chào mừng ${user.displayName || user.email}`,
+    });
+
+    navigate("/", { replace: true });
+  } catch (error: any) {
+    console.error("Lỗi đăng nhập:", error.code || error.message);
+    setLoginError("Đăng nhập thất bại, vui lòng kiểm tra lại thông tin.");
+
+    toast({
+      title: "Đăng nhập thất bại",
+      description: error.message || "Có lỗi xảy ra, vui lòng thử lại.",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+
+const handleRegister = async (data: RegisterFormData) => {
+  setIsLoading(true);
+  setRegisterError("");
+
+  try {
+    const userCredential = await createUserWithEmailAndPassword(
+      auth,
+      data.email,
+      data.password
+    );
+
+    const user = userCredential.user;
+    const idToken = await user.getIdToken();
+
+    console.log("Đăng ký Firebase thành công!");
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/firebase`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain",
+      },
+      body: idToken,
+    });
+
+    if (!response.ok) {
+      throw new Error("Backend từ chối token hoặc lỗi xác thực");
+    }
+
+    const authResponse = await response.json(); 
+
+    const userData = {
+      email: user.email,
+      name: user.displayName || authResponse.name || "Người dùng mới",
+      loggedIn: true,
+      registeredAt: new Date().toISOString(),
+      role: authResponse.role,
+      refreshToken: authResponse.refresh_token,
+      backendToken: authResponse.access_token,
+      loginMethod: "email",
+    };
+
+    localStorage.setItem("user", JSON.stringify(userData));
+
+    toast({
+      title: "Đăng ký thành công!",
+      description: `Chào mừng ${userData.name}`,
+    });
+
+    navigate("/", { replace: true });
+  } catch (error: any) {
+    console.error("Lỗi đăng ký:", error.code || error.message);
+    setRegisterError("Đăng ký thất bại, vui lòng thử lại.");
+
+    toast({
+      title: "Đăng ký thất bại",
+      description: error.message || "Có lỗi xảy ra, vui lòng thử lại.",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   const handleGoogleLogin = async () => {
+  try {
     setIsLoading(true);
-    
-    setTimeout(() => {
-      const userData = {
-        email: "user@gmail.com",
-        name: "Google User",
-        loginMethod: "google",
-        loggedIn: true,
-        loginTime: new Date().toISOString(),
-      };
-      
-      localStorage.setItem('user', JSON.stringify(userData));
-      setIsLoading(false);
-      
-      toast({
-        title: "Đăng nhập Google thành công!",
-        description: "Chào mừng bạn đến với EV Market",
-      });
-      
-      // Immediate redirect
-      navigate('/', { replace: true });
-    }, 1000);
-  };
+
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const idToken = await user.getIdToken();
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/firebase`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "text/plain",
+  },
+  body: idToken, 
+});
+
+
+    if (!response.ok) {
+      throw new Error(`Lỗi server: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    localStorage.setItem("user", JSON.stringify({
+      email: user.email,
+      name: user.displayName || data.name || "Người dùng mới",
+      photoURL: user.photoURL,
+      backendToken: data.access_token,
+      loggedIn: true,
+      loginMethod: "google",
+      loginTime: new Date().toISOString(),
+      role: data.role,
+      refreshToken: data.refresh_token
+    }));
+
+    toast({
+      title: "Đăng nhập Google thành công!",
+      description: `Chào mừng ${user.displayName || "bạn"}`,
+    });
+
+    navigate("/", { replace: true });
+  } catch (error: any) {
+    console.error("Google login error:", error);
+    toast({
+      title: "Đăng nhập thất bại",
+      description: error.message || "Có lỗi xảy ra khi đăng nhập Google",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10 p-4">
@@ -336,7 +405,7 @@ const Auth = () => {
                 )}
                 
                 <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
-                  <div>
+                  {/* <div>
                     <Label htmlFor="name">Họ và tên</Label>
                     <Input
                       id="name"
@@ -348,7 +417,7 @@ const Auth = () => {
                         {registerForm.formState.errors.name.message}
                       </p>
                     )}
-                  </div>
+                  </div> */}
                   <div>
                     <Label htmlFor="register-email">Email</Label>
                     <Input
@@ -363,7 +432,7 @@ const Auth = () => {
                       </p>
                     )}
                   </div>
-                  <div>
+                  {/* <div>
                     <Label htmlFor="phone">Số điện thoại</Label>
                     <Input
                       id="phone"
@@ -376,7 +445,7 @@ const Auth = () => {
                         {registerForm.formState.errors.phone.message}
                       </p>
                     )}
-                  </div>
+                  </div> */}
                   <div>
                     <Label htmlFor="register-password">Mật khẩu</Label>
                     <Input

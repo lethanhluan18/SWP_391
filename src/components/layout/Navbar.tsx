@@ -17,21 +17,56 @@ import { Input } from "@/components/ui/input";
 export const Navbar = () => {
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
+  // const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+
+  // useEffect(() => {
+  //   console.log("haha")
+  //   const userData = localStorage.getItem('user');
+  //   if (userData) {
+  //     try {
+  //       const parsed = JSON.parse(userData);
+  //       if (parsed.loggedIn) {
+  //         setUser({ name: parsed.name, email: parsed.email });
+  //       }
+  //     } catch (error) {
+  //       console.error('Error parsing user data:', error);
+  //     }
+  //   }
+  // }, []);
+
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
 
-  useEffect(() => {
-    const userData = localStorage.getItem('user');
+useEffect(() => {
+  const loadUser = () => {
+    const userData = localStorage.getItem("user");
     if (userData) {
       try {
         const parsed = JSON.parse(userData);
         if (parsed.loggedIn) {
           setUser({ name: parsed.name, email: parsed.email });
+        } else {
+          setUser(null);
         }
       } catch (error) {
-        console.error('Error parsing user data:', error);
+        console.error("Error parsing user data:", error);
       }
+    } else {
+      setUser(null);
     }
-  }, []);
+  };
+
+  loadUser();
+
+  window.addEventListener("storage", loadUser);
+  window.addEventListener("userChanged", loadUser);
+
+  return () => {
+    window.removeEventListener("storage", loadUser);
+    window.removeEventListener("userChanged", loadUser);
+  };
+}, []);
+
+
 
   const handleLogout = () => {
     localStorage.removeItem('user');
