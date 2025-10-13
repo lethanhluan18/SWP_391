@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -44,6 +44,23 @@ const Auth = () => {
   const [loginError, setLoginError] = useState<string>("");
   const [registerError, setRegisterError] = useState<string>("");
   const navigate = useNavigate();
+
+  // Check if user is already logged in
+  useEffect(() => {
+    const user = localStorage.getItem('user');
+    if (user) {
+      try {
+        const userData = JSON.parse(user);
+        if (userData.loggedIn) {
+          // User already logged in, redirect to home
+          navigate('/', { replace: true });
+        }
+      } catch (error) {
+        // Invalid user data, clear it
+        localStorage.removeItem('user');
+      }
+    }
+  }, [navigate]);
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -101,7 +118,8 @@ const Auth = () => {
         description: `Chào mừng ${user.name}`,
       });
       
-      setTimeout(() => navigate('/'), 500);
+      // Immediate redirect
+      navigate('/', { replace: true });
     }, 1200);
   };
 
@@ -151,7 +169,8 @@ const Auth = () => {
         description: "Tài khoản của bạn đã được tạo",
       });
       
-      setTimeout(() => navigate('/'), 500);
+      // Immediate redirect
+      navigate('/', { replace: true });
     }, 1200);
   };
 
@@ -175,7 +194,8 @@ const Auth = () => {
         description: "Chào mừng bạn đến với EV Market",
       });
       
-      setTimeout(() => navigate('/'), 500);
+      // Immediate redirect
+      navigate('/', { replace: true });
     }, 1000);
   };
 
