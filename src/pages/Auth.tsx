@@ -6,29 +6,92 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Zap } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "@/hooks/use-toast";
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Login logic will be implemented later
-    setTimeout(() => setIsLoading(false), 1000);
+    
+    // Simulate login process
+    setTimeout(() => {
+      // Store mock user data
+      localStorage.setItem('user', JSON.stringify({
+        email: (e.target as any).email.value,
+        name: "Người dùng",
+        loggedIn: true
+      }));
+      
+      setIsLoading(false);
+      
+      // Show success toast
+      toast({
+        title: "Đăng nhập thành công!",
+        description: "Chào mừng bạn quay trở lại.",
+      });
+      
+      // Redirect to home after a short delay
+      setTimeout(() => {
+        navigate('/');
+      }, 500);
+    }, 1000);
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Register logic will be implemented later
-    setTimeout(() => setIsLoading(false), 1000);
+    
+    // Simulate registration process
+    setTimeout(() => {
+      // Store mock user data
+      localStorage.setItem('user', JSON.stringify({
+        email: (e.target as any)['register-email'].value,
+        name: (e.target as any).name.value,
+        phone: (e.target as any).phone.value,
+        loggedIn: true
+      }));
+      
+      setIsLoading(false);
+      
+      // Show success toast
+      toast({
+        title: "Đăng ký thành công!",
+        description: "Tài khoản của bạn đã được tạo.",
+      });
+      
+      // Redirect to home after a short delay
+      setTimeout(() => {
+        navigate('/');
+      }, 500);
+    }, 1000);
   };
 
   const handleGoogleLogin = async () => {
     setIsLoading(true);
-    // Google login logic will be implemented by backend
-    setTimeout(() => setIsLoading(false), 1000);
+    
+    // Simulate Google login
+    setTimeout(() => {
+      localStorage.setItem('user', JSON.stringify({
+        email: "user@gmail.com",
+        name: "Google User",
+        loggedIn: true
+      }));
+      
+      setIsLoading(false);
+      
+      toast({
+        title: "Đăng nhập Google thành công!",
+        description: "Chào mừng bạn đến với EV Market.",
+      });
+      
+      setTimeout(() => {
+        navigate('/');
+      }, 500);
+    }, 1000);
   };
 
   return (
