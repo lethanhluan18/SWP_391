@@ -1,35 +1,272 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { Zap } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Zap, AlertCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "@/hooks/use-toast";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+// 🔥 Firebase import
+import { initializeApp } from "firebase/app";
+import { getAuth, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
+
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+// === Cấu hình Firebase ===
+const firebaseConfig = {
+  apiKey: "AIzaSyDV_n5AKY6wh-It3E7MhqkCF3WKydKVDjU",
+  authDomain: "secondhandevandbatterytrading.firebaseapp.com",
+  projectId: "secondhandevandbatterytrading",
+  storageBucket: "secondhandevandbatterytrading.firebasestorage.app",
+  messagingSenderId: "87318652983",
+  appId: "1:87318652983:web:3ed58ede1b7246ef83b7b2",
+  measurementId: "G-Z3TJBFLH07",
+};
+
+// === Khởi tạo Firebase ===
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+// Validation schemas
+const loginSchema = z.object({
+  email: z.string().email("Email không hợp lệ").trim(),
+  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
+});
+
+const registerSchema = z.object({
+  // name: z.string().trim().min(2, "Tên phải có ít nhất 2 ký tự").max(100, "Tên quá dài"),
+  email: z.string().email("Email không hợp lệ").trim(),
+  // phone: z.string().regex(/^[0-9]{10}$/, "Số điện thoại phải có 10 chữ số"),
+  password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Mật khẩu không khớp",
+  path: ["confirmPassword"],
+});
+
+type LoginFormData = z.infer<typeof loginSchema>;
+type RegisterFormData = z.infer<typeof registerSchema>;
+
+// Mock database
+// const MOCK_USERS = [
+//   { email: "test@example.com", password: "123456", name: "Nguyễn Văn A", phone: "0912345678" },
+//   { email: "demo@ev.com", password: "demo123", name: "Demo User", phone: "0987654321" },
+// ];
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string>("");
+  const [registerError, setRegisterError] = useState<string>("");
+  const navigate = useNavigate();
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    // Login logic will be implemented later
-    setTimeout(() => setIsLoading(false), 1000);
-  };
+  // Check if user is already logged in
+  useEffect(() => {
+    const user = localStorage.getItem('user');
+    if (user) {
+      try {
+        const userData = JSON.parse(user);
+        if (userData.loggedIn) {
+          // User already logged in, redirect to home
+          navigate('/', { replace: true });
+        }
+      } catch (error) {
+        // Invalid user data, clear it
+        localStorage.removeItem('user');
+      }
+    }
+  }, [navigate]);
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    // Register logic will be implemented later
-    setTimeout(() => setIsLoading(false), 1000);
-  };
+  const loginForm = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const registerForm = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+  });
+
+  const handleLogin = async (data: LoginFormData) => {
+  setIsLoading(true);
+  setLoginError("");
+
+  try {
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      data.email,
+      data.password
+    );
+
+    const user = userCredential.user;
+    const token = await user.getIdToken();
+
+    console.log("Đăng nhập Firebase thành công!");
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/firebase`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain",
+      },
+      body: token,
+    });
+
+    if (!response.ok) {
+      throw new Error("Backend từ chối token hoặc lỗi xác thực");
+    }
+
+    const authResponse = await response.json();
+
+    localStorage.setItem("user", JSON.stringify({
+      email: user.email,
+      name: user.displayName|| authResponse.name || "Người dùng mới",
+      photoURL: user.photoURL,
+      backendToken: authResponse.access_token,
+      loggedIn: true,
+      loginMethod: "email",
+      loginTime: new Date().toISOString(),
+      role: authResponse.role,
+      refreshToken: authResponse.refresh_token
+    }));
+
+    toast({
+      title: "Đăng nhập thành công!",
+      description: `Chào mừng ${user.displayName || user.email}`,
+    });
+
+    navigate("/", { replace: true });
+  } catch (error: any) {
+    console.error("Lỗi đăng nhập:", error.code || error.message);
+    setLoginError("Đăng nhập thất bại, vui lòng kiểm tra lại thông tin.");
+
+    toast({
+      title: "Đăng nhập thất bại",
+      description: error.message || "Có lỗi xảy ra, vui lòng thử lại.",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+
+const handleRegister = async (data: RegisterFormData) => {
+  setIsLoading(true);
+  setRegisterError("");
+
+  try {
+    const userCredential = await createUserWithEmailAndPassword(
+      auth,
+      data.email,
+      data.password
+    );
+
+    const user = userCredential.user;
+    const idToken = await user.getIdToken();
+
+    console.log("Đăng ký Firebase thành công!");
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/firebase`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain",
+      },
+      body: idToken,
+    });
+
+    if (!response.ok) {
+      throw new Error("Backend từ chối token hoặc lỗi xác thực");
+    }
+
+    const authResponse = await response.json(); 
+
+    const userData = {
+      email: user.email,
+      name: user.displayName || authResponse.name || "Người dùng mới",
+      loggedIn: true,
+      registeredAt: new Date().toISOString(),
+      role: authResponse.role,
+      refreshToken: authResponse.refresh_token,
+      backendToken: authResponse.access_token,
+      loginMethod: "email",
+    };
+
+    localStorage.setItem("user", JSON.stringify(userData));
+
+    toast({
+      title: "Đăng ký thành công!",
+      description: `Chào mừng ${userData.name}`,
+    });
+
+    navigate("/", { replace: true });
+  } catch (error: any) {
+    console.error("Lỗi đăng ký:", error.code || error.message);
+    setRegisterError("Đăng ký thất bại, vui lòng thử lại.");
+
+    toast({
+      title: "Đăng ký thất bại",
+      description: error.message || "Có lỗi xảy ra, vui lòng thử lại.",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   const handleGoogleLogin = async () => {
+  try {
     setIsLoading(true);
-    // Google login logic will be implemented by backend
-    setTimeout(() => setIsLoading(false), 1000);
-  };
+
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const idToken = await user.getIdToken();
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/firebase`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "text/plain",
+  },
+  body: idToken, 
+});
+
+
+    if (!response.ok) {
+      throw new Error(`Lỗi server: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    localStorage.setItem("user", JSON.stringify({
+      email: user.email,
+      name: user.displayName || data.name || "Người dùng mới",
+      photoURL: user.photoURL,
+      backendToken: data.access_token,
+      loggedIn: true,
+      loginMethod: "google",
+      loginTime: new Date().toISOString(),
+      role: data.role,
+      refreshToken: data.refresh_token
+    }));
+
+    toast({
+      title: "Đăng nhập Google thành công!",
+      description: `Chào mừng ${user.displayName || "bạn"}`,
+    });
+
+    navigate("/", { replace: true });
+  } catch (error: any) {
+    console.error("Google login error:", error);
+    toast({
+      title: "Đăng nhập thất bại",
+      description: error.message || "Có lỗi xảy ra khi đăng nhập Google",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10 p-4">
@@ -56,15 +293,30 @@ const Auth = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleLogin} className="space-y-4">
+                {loginError && (
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{loginError}</AlertDescription>
+                  </Alert>
+                )}
+                
+                <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
                   <div>
                     <Label htmlFor="email">Email</Label>
                     <Input
                       id="email"
                       type="email"
-                      placeholder="email@example.com"
-                      required
+                      placeholder="test@example.com"
+                      {...loginForm.register("email")}
                     />
+                    {loginForm.formState.errors.email && (
+                      <p className="text-sm text-destructive mt-1">
+                        {loginForm.formState.errors.email.message}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Demo: test@example.com / 123456
+                    </p>
                   </div>
                   <div>
                     <Label htmlFor="password">Mật khẩu</Label>
@@ -72,8 +324,13 @@ const Auth = () => {
                       id="password"
                       type="password"
                       placeholder="••••••••"
-                      required
+                      {...loginForm.register("password")}
                     />
+                    {loginForm.formState.errors.password && (
+                      <p className="text-sm text-destructive mt-1">
+                        {loginForm.formState.errors.password.message}
+                      </p>
+                    )}
                   </div>
                   <Button
                     type="submit"
@@ -140,41 +397,68 @@ const Auth = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleRegister} className="space-y-4">
-                  <div>
+                {registerError && (
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{registerError}</AlertDescription>
+                  </Alert>
+                )}
+                
+                <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
+                  {/* <div>
                     <Label htmlFor="name">Họ và tên</Label>
                     <Input
                       id="name"
                       placeholder="Nguyễn Văn A"
-                      required
+                      {...registerForm.register("name")}
                     />
-                  </div>
+                    {registerForm.formState.errors.name && (
+                      <p className="text-sm text-destructive mt-1">
+                        {registerForm.formState.errors.name.message}
+                      </p>
+                    )}
+                  </div> */}
                   <div>
                     <Label htmlFor="register-email">Email</Label>
                     <Input
                       id="register-email"
                       type="email"
                       placeholder="email@example.com"
-                      required
+                      {...registerForm.register("email")}
                     />
+                    {registerForm.formState.errors.email && (
+                      <p className="text-sm text-destructive mt-1">
+                        {registerForm.formState.errors.email.message}
+                      </p>
+                    )}
                   </div>
-                  <div>
+                  {/* <div>
                     <Label htmlFor="phone">Số điện thoại</Label>
                     <Input
                       id="phone"
                       type="tel"
                       placeholder="0912345678"
-                      required
+                      {...registerForm.register("phone")}
                     />
-                  </div>
+                    {registerForm.formState.errors.phone && (
+                      <p className="text-sm text-destructive mt-1">
+                        {registerForm.formState.errors.phone.message}
+                      </p>
+                    )}
+                  </div> */}
                   <div>
                     <Label htmlFor="register-password">Mật khẩu</Label>
                     <Input
                       id="register-password"
                       type="password"
                       placeholder="••••••••"
-                      required
+                      {...registerForm.register("password")}
                     />
+                    {registerForm.formState.errors.password && (
+                      <p className="text-sm text-destructive mt-1">
+                        {registerForm.formState.errors.password.message}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <Label htmlFor="confirm-password">Xác nhận mật khẩu</Label>
@@ -182,8 +466,13 @@ const Auth = () => {
                       id="confirm-password"
                       type="password"
                       placeholder="••••••••"
-                      required
+                      {...registerForm.register("confirmPassword")}
                     />
+                    {registerForm.formState.errors.confirmPassword && (
+                      <p className="text-sm text-destructive mt-1">
+                        {registerForm.formState.errors.confirmPassword.message}
+                      </p>
+                    )}
                   </div>
                   <Button
                     type="submit"

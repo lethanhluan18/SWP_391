@@ -1,8 +1,10 @@
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Zap, Menu, User, Heart, Plus, Bell, Search, Moon, Sun } from "lucide-react";
+import { Zap, Menu, User, Heart, Plus, Bell, Search, Moon, Sun, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +16,66 @@ import { Input } from "@/components/ui/input";
 
 export const Navbar = () => {
   const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
+  // const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+
+  // useEffect(() => {
+  //   console.log("haha")
+  //   const userData = localStorage.getItem('user');
+  //   if (userData) {
+  //     try {
+  //       const parsed = JSON.parse(userData);
+  //       if (parsed.loggedIn) {
+  //         setUser({ name: parsed.name, email: parsed.email });
+  //       }
+  //     } catch (error) {
+  //       console.error('Error parsing user data:', error);
+  //     }
+  //   }
+  // }, []);
+
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+
+useEffect(() => {
+  const loadUser = () => {
+    const userData = localStorage.getItem("user");
+    if (userData) {
+      try {
+        const parsed = JSON.parse(userData);
+        if (parsed.loggedIn) {
+          setUser({ name: parsed.name, email: parsed.email });
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+      }
+    } else {
+      setUser(null);
+    }
+  };
+
+  loadUser();
+
+  window.addEventListener("storage", loadUser);
+  window.addEventListener("userChanged", loadUser);
+
+  return () => {
+    window.removeEventListener("storage", loadUser);
+    window.removeEventListener("userChanged", loadUser);
+  };
+}, []);
+
+
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    setUser(null);
+    toast.success("Đăng xuất thành công", {
+      description: "Hẹn gặp lại bạn!"
+    });
+    navigate('/auth');
+  };
   
   return (
     <nav className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -101,6 +163,15 @@ export const Navbar = () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              {user && (
+                <>
+                  <div className="px-2 py-2 text-sm">
+                    <p className="font-medium">{user.name}</p>
+                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem asChild>
                 <Link to="/profile">Tài khoản</Link>
               </DropdownMenuItem>
@@ -114,9 +185,16 @@ export const Navbar = () => {
                 <Link to="/profile">Yêu thích</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to="/auth">Đăng nhập</Link>
-              </DropdownMenuItem>
+              {user ? (
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Đăng xuất
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem asChild>
+                  <Link to="/auth">Đăng nhập</Link>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -143,6 +221,15 @@ export const Navbar = () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              {user && (
+                <>
+                  <div className="px-2 py-2 text-sm">
+                    <p className="font-medium">{user.name}</p>
+                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem asChild>
                 <Link to="/browse">Tìm kiếm</Link>
               </DropdownMenuItem>
@@ -159,9 +246,16 @@ export const Navbar = () => {
                 <Link to="/profile">Yêu thích</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to="/auth">Đăng nhập</Link>
-              </DropdownMenuItem>
+              {user ? (
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Đăng xuất
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem asChild>
+                  <Link to="/auth">Đăng nhập</Link>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
